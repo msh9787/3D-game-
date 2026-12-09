@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Car Parking Game</title>
+<style>
+body { margin:0; overflow:hidden; background:#111; font-family:Arial; }
+#ui { position:absolute; top:15px; left:15px; color:white; z-index:5; }
+button {
+  background:#159447; color:white; border:0;
+    padding:14px 20px; border-radius:10px;
+      font-size:17px; margin:5px;
+      }
+      #controls {
+        position:absolute; bottom:25px; width:100%;
+          display:flex; justify-content:space-around; z-index:5;
+          }
+          </style>
+          </head>
+          <body>
+          <div id="ui">
+            <h2>CAR PARKING 3D</h2>
+              <div id="speed">Speed: 0 km/h</div>
+                <div id="message">Ready to Drive!</div>
+                </div>
+
+                <div id="controls">
+                  <button id="left">◀</button>
+                    <button id="brake">BRAKE</button>
+                      <button id="gas">GAS</button>
+                        <button id="right">▶</button>
+                        </div>
+
+                        <script type="module">
+                        import * as THREE from
+                        'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+                        const scene = new THREE.Scene();
+                        scene.background = new THREE.Color(0x87ceeb);
+
+                        const camera = new THREE.PerspectiveCamera(
+                          65, innerWidth/innerHeight, 0.1, 1000
+                          );
+
+                          const renderer = new THREE.WebGLRenderer({antialias:true});
+                          renderer.setSize(innerWidth,innerHeight);
+                          renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+                          document.body.appendChild(renderer.domElement);
+
+                          scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+
+                          const sun = new THREE.DirectionalLight(0xffffff,2);
+                          sun.position.set(10,20,10);
+                          scene.add(sun);
+
+                          // Ground
+                          const ground = new THREE.Mesh(
+                            new THREE.PlaneGeometry(200,200),
+                              new THREE.MeshStandardMaterial({color:0x555b50})
+                              );
+                              ground.rotation.x=-Math.PI/2;
+                              scene.add(ground);
+
+                              // Parking area
+                              const parking = new THREE.Mesh(
+                                new THREE.PlaneGeometry(35,25),
+                                  new THREE.MeshStandardMaterial({color:0x555555})
+                                  );
+                                  parking.rotation.x=-Math.PI/2;
+                                  parking.position.y=0.02;
+                                  scene.add(parking);
+
+                                  // Parking lines
+                                  for(let i=0;i<7;i++){
+                                   const line=new THREE.Mesh(
+                                     new THREE.BoxGeometry(0.12,0.03,8),
+                                       new THREE.MeshBasicMaterial({color:0xffffff})
+                                        );
+                                         line.position.set(-15+i*5,0.05,0);
+                                          scene.add(line);
+                                          }
+
+                                          // Car
+                                          const car = new THREE.Group();
+
+                                          const body = new THREE.Mesh(
+                                           new THREE.BoxGeometry(2.2,0.65,4.3),
+                                            new THREE.MeshStandardMaterial({color:0x1266dd,metalness:0.6,roughness:0.25})
+                                            );
+                                            body.position.y=0.8;
+                                            car.add(body);
+
+                                            const cabin = new THREE.Mesh(
+                                             new THREE.BoxGeometry(1.7,0.85,2),
+                                              new THREE.MeshStandardMaterial({color:0x172b3b,metalness:0.4})
+                                              );
+                                              cabin.position.set(0,1.48,-0.15);
+                                              car.add(cabin);
+
+                                              // Wheels
+                                              const wheels=[];
+                                              for(const x of [-1.15,1.15]){
+                                               for(const z of [-1.35,1.35]){
+                                                 const wheel=new THREE.Mesh(
+                                                    new THREE.CylinderGeometry(0.42,0.42,0.28,24),
+                                                       new THREE.MeshStandardMaterial({color:0x111111})
+                                                         );
+                                                           wheel.rotation.z=Math.PI/2;
+                                                             wheel.position.set(x,0.45,z);
+                                                               car.add(wheel);
+                                                                 wheels.push(wheel);
+                                                                  }
+                                                                  }
+                                                                  car.position.set(0,0,8);
+                                                                  scene.add(car);
+
+                                                                  // Buildings
+                                                                  for(let i=0;i<12;i++){
+                                                                   const building=new THREE.Mesh(
+                                                                     new THREE.BoxGeometry(5,5+Math.random()*12,5),
+                                                                       new THREE.MeshStandardMaterial({color:0xb0b8c0})
+                                                                        );
+                                                                         building.position.set(
+                                                                           (i%4)*13-20,
+                                                                             building.geometry.parameters.height/2,
+                                                                               -18-Math.floor(i/4)*13
+                                                                                );
+                                                                                 scene.add(building);
+                                                                                 }
+
+                                                                                 let speed=0;
+                                                                                 let steering=0;
+                                                                                 const keys={gas:false,brake:false,left:false,right:false};
+
+                                                                                 function control(id,key){
+                                                                                  const el=document.getElementById(id);
+                                                                                   el.addEventListener('pointerdown',e=>{
+                                                                                     e.preventDefault(); keys[key]=true;
+                                                                                      });
+                                                                                       ['pointerup','pointerleave','pointercancel'].forEach(ev=>{
+                                                                                         el.addEventListener(ev,()=>keys[key]=false);
+                                                                                          });
+                                                                                          }
+                                                                                          control('gas','gas');
+                                                                                          control('brake','brake');
+                                                                                          control('left','left');
+                                                                                          control('right','right');
+
+                                                                                          function animate(){
+                                                                                           requestAnimationFrame(animate);
+
+                                                                                            if(keys.gas) speed=Math.min(speed+0.012,0.45);
+                                                                                             else if(keys.brake) speed=Math.max(speed-0.025,-0.18);
+                                                                                              else speed*=0.985;
+
+                                                                                               steering=keys.left?1:keys.right?-1:0;
+
+                                                                                                car.rotation.y+=steering*speed*0.035;
+                                                                                                 car.position.x+=Math.sin(car.rotation.y)*speed;
+                                                                                                  car.position.z+=Math.cos(car.rotation.y)*speed;
+
+                                                                                                   wheels.forEach(w=>w.rotation.x+=speed);
+
+                                                                                                    const target=new THREE.Vector3(
+                                                                                                     car.position.x+Math.sin(car.rotation.y)*7,
+                                                                                                      5,
+                                                                                                       car.position.z+Math.cos(car.rotation.y)*7
+                                                                                                        );
+                                                                                                         camera.position.lerp(target,0.08);
+                                                                                                          camera.lookAt(car.position.x,1,car.position.z);
+
+                                                                                                           document.getElementById('speed').innerText=
+                                                                                                            'Speed: '+Math.round(Math.abs(speed)*180)+' km/h';
+
+                                                                                                             renderer.render(scene,camera);
+                                                                                                             }
+                                                                                                             animate();
+
+                                                                                                             window.addEventListener('resize',()=>{
+                                                                                                              camera.aspect=innerWidth/innerHeight;
+                                                                                                               camera.updateProjectionMatrix();
+                                                                                                                renderer.setSize(innerWidth,innerHeight);
+                                                                                                                });
+                                                                                                                </script>
+                                                                                                                </body>
+                                                                                                                </html>
+                                                                                                                
